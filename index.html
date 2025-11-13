@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kuis Interaktif</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            overflow: hidden;
+            position: relative;
+        }
+        header {
+            background-color: #6a5acd;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+        #progress-container {
+            width: 100%;
+            height: 10px;
+            background-color: #e0e0e0;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: #4caf50;
+            transition: width 0.5s ease-in-out;
+        }
+        main {
+            padding: 30px;
+        }
+        #quiz {
+            transition: opacity 0.3s;
+        }
+        .question-block {
+            margin-bottom: 25px;
+        }
+        .question-block h2 {
+            font-size: 1.5em;
+            margin: 0 0 20px;
+            color: #444;
+        }
+        .answer-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .btn {
+            background-color: #f0f0f0;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .btn:hover:not([disabled]) {
+            background-color: #e0e0e0;
+            transform: translateY(-2px);
+        }
+        .btn.correct {
+            background-color: #4caf50;
+            color: white;
+            border-color: #4caf50;
+        }
+        .btn.incorrect {
+            background-color: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        #start-screen {
+            text-align: center;
+            padding: 40px;
+        }
+        #start-screen h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+        #start-screen p {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .restart-btn, .start-btn {
+            margin-top: 25px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: white;
+            background-color: #6a5acd;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .restart-btn:hover, .start-btn:hover {
+            background-color: #5545b3;
+        }
+
+        .modal-overlay {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.6); 
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 30px;
+            border: 3px solid;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(-50px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            font-size: 2.2em;
+        }
+
+        .modal-content p {
+            font-size: 1.2em;
+            margin: 15px 0;
+        }
+
+        .modal-green {
+            border-color: #27ae60;
+            background-color: #2ecc71;
+            color: white;
+        }
+        .modal-yellow {
+            border-color: #f39c12;
+            background-color: #f1c40f;
+            color: #333;
+        }
+        .modal-red {
+            border-color: #c0392b;
+            background-color: #e74c3c;
+            color: white;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <header>
+            <h1>Aplikasi Kuis Umum</h1>
+        </header>
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <main>
+            <div id="start-screen">
+                <h2>Selamat Datang di Kuis Interaktif!</h2>
+                <p>Uji pengetahuan Anda dengan 15 pertanyaan pilihan ganda. Siap?</p>
+                <button class="start-btn" onclick="startQuiz()">Mulai Kuis</button>
+            </div>
+
+            <div id="quiz" style="display: none;">
+                <div class="question-block">
+                    <h2 id="question">Pertanyaan akan muncul di sini.</h2>
+                    <div id="answer-buttons" class="answer-buttons">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="score-modal" class="modal-overlay">
+        <div id="modal-content-box" class="modal-content">
+            <h2>Kuis Selesai!</h2>
+            <p>Skor Akhir Anda: <span id="modal-final-score">0</span> dari <span id="modal-max-score">100</span></p>
+            <p id="modal-result-message">Pesan berdasarkan skor.</p>
+            <button class="restart-btn" onclick="restartQuiz()">Main Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { question: "Apa ibu kota dari Jepang?", answers: [ { text: "Seoul", correct: false }, { text: "Beijing", correct: false }, { text: "Tokyo", correct: true }, { text: "Bangkok", correct: false } ] },
+            { question: "Planet manakah yang dikenal sebagai 'Planet Merah'?", answers: [ { text: "Venus", correct: false }, { text: "Mars", correct: true }, { text: "Jupiter", correct: false }, { text: "Saturnus", correct: false } ] },
+            { question: "Siapa penemu bola lampu?", answers: [ { text: "Alexander Graham Bell", correct: false }, { text: "Thomas Edison", correct: true }, { text: "Nikola Tesla", correct: false }, { text: "Benjamin Franklin", correct: false } ] },
+            { question: "Sungai manakah yang secara luas dianggap sebagai sungai terpanjang di dunia?", answers: [ { text: "Nile", correct: false }, { text: "Amazon", correct: true }, { text: "Mississippi", correct: false }, { text: "Yangtze", correct: false } ] },
+            { question: "Dalam bahasa pemrograman, apa fungsi dari 'HTML'?", answers: [ { text: "Hyper Text Markup Language", correct: true }, { text: "High Tech Modern Language", correct: false }, { text: "Home Tool Markup Language", correct: false }, { text: "Hyperlinks and Text Markup Language", correct: false } ] },
+            { question: "Siapa yang melukis Mona Lisa?", answers: [ { text: "Vincent van Gogh", correct: false }, { text: "Pablo Picasso", correct: false }, { text: "Leonardo da Vinci", correct: true }, { text: "Michelangelo", correct: false } ] },
+            { question: "Apa planet terbesar dalam tata surya kita?", answers: [ { text: "Saturnus", correct: false }, { text: "Neptunus", correct: false }, { text: "Jupiter", correct: true }, { text: "Uranus", correct: false } ] },
+            { question: "Berapa banyak senar yang dimiliki gitar standar?", answers: [ { text: "4", correct: false }, { text: "5", correct: false }, { text: "6", correct: true }, { text: "7", correct: false } ] },
+            { question: "Apa nama samudra terbesar di dunia?", answers: [ { text: "Samudra Atlantik", correct: false }, { text: "Samudra Hindia", correct: false }, { text: "Samudra Pasifik", correct: true }, { text: "Samudra Arktik", correct: false } ] },
+            { question: "Siapa yang menulis drama 'Romeo and Juliet'?", answers: [ { text: "Charles Dickens", correct: false }, { text: "William Shakespeare", correct: true }, { text: "Mark Twain", correct: false }, { text: "Jane Austen", correct: false } ] },
+            { question: "Apa unsur kimia dari air?", answers: [ { text: "CO2", correct: false }, { text: "H2O", correct: true }, { text: "O2", correct: false }, { text: "NaCl", correct: false } ] },
+            { question: "Apa singkatan dari 'WWW' dalam dunia internet?", answers: [ { text: "World Wide Web", correct: true }, { text: "World Wide Wait", correct: false }, { text: "Web World Wide", correct: false }, { text: "Wide World Web", correct: false } ] },
+            { question: "Benua manakah yang dianggap sebagai benua terkecil?", answers: [ { text: "Eropa", correct: false }, { text: "Australia", correct: true }, { text: "Antartika", correct: false }, { text: "Amerika Selatan", correct: false } ] },
+            { question: "Apa organ yang sering disebut sebagai 'pembangkit tenaga' sel (powerhouse of the cell)?", answers: [ { text: "Inti sel", correct: false }, { text: "Mitokondria", correct: true }, { text: "Ribosom", correct: false }, { text: "Sitoplasma", correct: false } ] },
+            { question: "Pada tahun berapa Perang Dunia II berakhir?", answers: [ { text: "1943", correct: false }, { text: "1944", correct: false }, { text: "1945", correct: true }, { text: "1946", correct: false } ] }
+        ];
+
+        const startScreenEl = document.getElementById('start-screen');
+        const quizEl = document.getElementById('quiz');
+        const questionEl = document.getElementById('question');
+        const answerButtonsEl = document.getElementById('answer-buttons');
+        const progressBarEl = document.getElementById('progress-bar');
+
+        const modal = document.getElementById('score-modal');
+        const modalContentBox = document.getElementById('modal-content-box');
+        const modalFinalScoreEl = document.getElementById('modal-final-score');
+        const modalMaxScoreEl = document.getElementById('modal-max-score');
+        const modalResultMessageEl = document.getElementById('modal-result-message');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startQuiz() {
+            startScreenEl.style.display = 'none';
+            quizEl.style.display = 'block';
+            modal.style.display = 'none';
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData[currentQuestionIndex];
+            questionEl.innerText = currentQuestion.question;
+            
+            currentQuestion.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('btn');
+                if (answer.correct) {
+                    button.dataset.correct = answer.correct;
+                }
+                button.addEventListener('click', selectAnswer);
+                answerButtonsEl.appendChild(button);
+            });
+            updateProgressBar();
+        }
+
+        function resetState() {
+            while (answerButtonsEl.firstChild) {
+                answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+            }
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBarEl.style.width = `${progress}%`;
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === 'true';
+            
+            if (isCorrect) {
+                score++;
+            }
+            
+            Array.from(answerButtonsEl.children).forEach(button => {
+                setStatusClass(button, button.dataset.correct === 'true');
+                button.disabled = true;
+            });
+
+            setTimeout(() => {
+                if (currentQuestionIndex < quizData.length - 1) {
+                    currentQuestionIndex++;
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1000);
+        }
+
+        function setStatusClass(element, correct) {
+            if (correct) {
+                element.classList.add('correct');
+            } else {
+                element.classList.add('incorrect');
+            }
+        }
+
+        function showResults() {
+            quizEl.style.display = 'none';
+
+            const percentageScore = Math.round((score / quizData.length) * 100);
+
+            modalFinalScoreEl.innerText = percentageScore;
+            modalMaxScoreEl.innerText = 100; 
+
+            let message = '';
+            let colorClass = '';
+
+            if (percentageScore > 85) {
+                message = "Luar biasa! Anda adalah seorang jenius!";
+                colorClass = 'modal-green';
+            } else if (percentageScore > 75) {
+                message = "Bagus! Terus asah pengetahuan Anda.";
+                colorClass = 'modal-yellow';
+            } else {
+                message = "Jangan menyerah! Coba lagi untuk hasil yang lebih baik.";
+                colorClass = 'modal-red';
+            }
+            
+            modalResultMessageEl.innerText = message;
+            
+            modalContentBox.className = 'modal-content';
+            modalContentBox.classList.add(colorClass);
+
+            modal.style.display = 'block';
+        }
+
+        function restartQuiz() {
+            modal.style.display = 'none';
+            startQuiz();
+        }
+    </script>
+
+</body>
+</html>
